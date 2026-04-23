@@ -248,6 +248,12 @@ func InitLogDB() (err error) {
 }
 
 func migrateDB() error {
+	// Repair missing columns in older schemas before AutoMigrate runs.
+	// AutoMigrate can fail when it introspects tables that reference columns
+	// not yet present; pre-creating them here avoids that race condition.
+	if err := repairSchema(); err != nil {
+		return err
+	}
 	// Migrate price_amount column from float/double to decimal for existing tables
 	migrateSubscriptionPlanPriceAmount()
 	// Migrate model_limits column from varchar to text for existing tables
